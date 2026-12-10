@@ -159,7 +159,7 @@ export class BikePhysics {
     // --- 3. Longitudinal Forces (Engine, Gravity, Aero Drag, Braking) ---
     const baseMaxMs = this.spec.maxSpeedKmh / 3.6;
     const slipBoostMax = baseMaxMs * (1 + this.slipstream * 0.14);
-    const effectiveMaxMs = this.offTrack ? baseMaxMs * 0.52 : slipBoostMax;
+    const effectiveMaxMs = this.offTrack ? baseMaxMs * 0.68 : slipBoostMax;
 
     // Power curve drops smoothly as speed approaches Vmax
     const speedRatio = THREE.MathUtils.clamp(this.speed / effectiveMaxMs, 0, 1.3);
@@ -170,26 +170,26 @@ export class BikePhysics {
     let accel = thr * this.spec.accel * powerFactor * wheelieBonus * slipAccelBonus;
 
     // Inje Speedium dramatic uphill / downhill gravity effect!
-    const gravitySlope = -15.5 * frame.slope;
+    const gravitySlope = -13.5 * frame.slope;
     accel += gravitySlope;
 
     // Aerodynamic + rolling drag
-    const dragCoeff = this.offTrack ? 0.011 : 0.0022;
-    const rollingRes = this.offTrack ? 12.5 : (this.onCurb ? 2.4 : 1.4);
+    const dragCoeff = this.offTrack ? 0.0065 : 0.0022;
+    const rollingRes = this.offTrack ? 7.5 : (this.onCurb ? 1.8 : 1.4);
     accel -= dragCoeff * this.speed * this.speed + (this.speed > 0.5 ? rollingRes : 0);
 
     // Engine braking when coasting
     if (thr < 0.05 && this.speed > 1) {
-      accel -= 4.8;
+      accel -= 5.4;
     }
 
-    // Front + Rear Brakes (slightly less efficient at deep lean angles -> encourages trail braking!)
-    const leanBrakePenalty = 1 - Math.abs(this.leanRad) * 0.25;
-    const brakeForce = brk * this.spec.brake * (this.offTrack ? 0.65 : 1.0) * leanBrakePenalty;
+    // Front + Rear Brakes (forgiving trail-braking so late downhill braking feels confident)
+    const leanBrakePenalty = 1 - Math.abs(this.leanRad) * 0.1;
+    const brakeForce = brk * this.spec.brake * 1.15 * (this.offTrack ? 0.8 : 1.0) * leanBrakePenalty;
     accel -= brakeForce;
 
     // Scrub slight speed when scrubbing hard at extreme lean
-    const leanDrag = Math.abs(this.leanRad) * Math.abs(this.leanRad) * 4.8;
+    const leanDrag = Math.abs(this.leanRad) * Math.abs(this.leanRad) * 3.6;
     accel -= leanDrag;
 
     this.speed = Math.max(0, this.speed + accel * safeDt);
@@ -242,14 +242,13 @@ export class BikePhysics {
     this.steerVisual = THREE.MathUtils.lerp(this.steerVisual, -this.steerSmooth, safeDt * 10);
     this.kneeDown = Math.abs(this.leanRad) > 0.72 && this.speed > 22 && !this.offTrack;
 
-    // Yaw rate from lean angle (motorcycle camber thrust!)
-    // At high speed, angular yaw rate naturally tapers slightly so sweeping turns feel planted & controllable
-    const highSpeedStability = 1 / (1 + Math.max(0, this.speed - 36) * 0.0115);
-    const gripFactor = this.spec.grip * (this.offTrack ? 0.55 : (this.onCurb ? 0.92 : 1.0));
-    const speedTurnRamp = THREE.MathUtils.clamp(this.speed / 7.5, 0, 1);
+    // Yaw rate from lean angle (motorcycle camber thrust with arcade-friendly grip)
+    const highSpeedStability = 1 / (1 + Math.max(0, this.speed - 40) * 0.0085);
+    const gripFactor = this.spec.grip * 1.12 * (this.offTrack ? 0.78 : (this.onCurb ? 0.96 : 1.0));
+    const speedTurnRamp = THREE.MathUtils.clamp(this.speed / 6.5, 0, 1);
 
     const yawRate =
-      Math.tan(this.leanRad) * 0.95 * this.spec.turnRate * highSpeedStability * gripFactor * speedTurnRamp;
+      Math.tan(this.leanRad) * 0.98 * this.spec.turnRate * highSpeedStability * gripFactor * speedTurnRamp;
 
     // Tire slip / skid intensity (hard braking or pushing high throttle at max lean)
     let targetSlip = 0;
@@ -285,21 +284,26 @@ export class BikePhysics {
     this.s = this.track.wrapS(this.s + ds);
     this.totalDistance += ds;
     this.lateral += dLat;
-    this.psi = THREE.MathUtils.clamp(this.psi + dPsi, -1.15, 1.15);
+    this.psi = THREE.MathUtils.clamp(this.psi + dPsi, -0.88, 0.88);
 
-    // --- 8. Guardrail Barrier Deflection ---
+    // Friendly self-stabilizing alignment for player on keyboard when not actively steering
+    if (this.isPlayer && Math.abs(steer) < 0.05 && this.speed > 5) {
+      this.psi *= Math.exp(-2.6 * safeDt);
+    }
+
+    // --- 8. Guardrail Barrier Deflection (forgiving soft slide back onto track) ---
     const maxLat = this.track.wallHalfWidth;
     if (this.lateral > maxLat) {
       this.lateral = maxLat;
-      if (this.psi > 0) this.psi *= -0.25;
-      this.speed *= 0.82;
-      this.leanRad *= 0.5;
+      this.psi = Math.min(this.psi * -0.2, -0.1);
+      this.speed *= 0.91;
+      this.leanRad *= 0.6;
       this.hitWall = true;
     } else if (this.lateral < -maxLat) {
       this.lateral = -maxLat;
-      if (this.psi < 0) this.psi *= -0.25;
-      this.speed *= 0.82;
-      this.leanRad *= 0.5;
+      this.psi = Math.max(this.psi * -0.2, 0.1);
+      this.speed *= 0.91;
+      this.leanRad *= 0.6;
       this.hitWall = true;
     }
 
