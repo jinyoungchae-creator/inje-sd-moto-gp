@@ -1,4 +1,9 @@
 import * as THREE from 'three';
+import {
+  INJE_FULL_POINTS,
+  INJE_NORTH_POINTS,
+  INJE_SOUTH_POINTS,
+} from './injeCourseData.js';
 
 export const COURSE_DEFS = {
   full: {
@@ -7,34 +12,11 @@ export const COURSE_DEFS = {
     shortLabel: 'INJE FULL · 3.908KM',
     displayLengthKm: 3.908,
     corners: 19,
-    trackWidth: 14.5,
-    runoffWidth: 9.0,
-    samples: 900,
-    // Clockwise around Gangwon mountain slope with dramatic 36m+ elevation swings
-    points: [
-      [-175, 12.0, -130], // Main straight entry
-      [-55,  12.0, -130], // Start / Finish line zone
-      [75,   12.0, -130], // End of grandstand
-      [195,  11.5, -130], // Heavy braking T1
-      [275,  16.5, -108], // T1 Uphill right sweep
-      [322,  25.5, -38],  // T2 Steep uphill climb
-      [280,  33.0, 32],   // T3 Triple-apex exit
-      [208,  36.5, 18],   // T4 Hotel Overlook left crest
-      [158,  41.0, 76],   // T5 Mountain ridge right
-      [226,  45.0, 152],  // T6 Highest peak blind crest!
-      [172,  38.0, 224],  // T7 Fast downhill right
-      [78,   29.0, 214],  // T8 Compression dip
-      [26,   34.5, 148],  // T9 Uphill left-right
-      [-38,  36.0, 196],  // T10 Crest before plunge
-      [-126, 23.0, 244],  // T11 Steep downhill plunge!
-      [-224, 11.5, 214],  // T12 Downhill braking hairpin
-      [-260, 8.0,  128],  // T13 Valley hairpin
-      [-166, 11.5, 92],   // T14 Technical S-curve
-      [-112, 16.0, 26],   // T15 Mid-course chicane
-      [-216, 17.0, -14],  // T16 Tight right-left
-      [-276, 14.0, -70],  // T17-18 Sweep back north
-      [-248, 12.5, -120], // T19 Final corner onto main straight
-    ],
+    trackWidth: 14.0,
+    runoffWidth: 6.5,
+    samples: 1500,
+    startFinishS: 190,
+    points: INJE_FULL_POINTS,
   },
   north: {
     id: 'north',
@@ -42,29 +24,11 @@ export const COURSE_DEFS = {
     shortLabel: 'INJE NORTH · 2.577KM',
     displayLengthKm: 2.577,
     corners: 12,
-    trackWidth: 14.5,
-    runoffWidth: 9.0,
-    samples: 660,
-    points: [
-      [-175, 12.0, -130],
-      [-55,  12.0, -130],
-      [75,   12.0, -130],
-      [195,  11.5, -130],
-      [275,  16.5, -108],
-      [322,  25.5, -38],
-      [280,  33.0, 32],
-      [208,  36.5, 18],
-      [158,  41.0, 76],
-      [226,  45.0, 152],
-      [172,  38.0, 224],
-      [78,   29.0, 214],
-      [20,   33.0, 146],  // North-South cutoff entry
-      [-45,  24.0, 84],   // Fast downhill linking chute
-      [-112, 16.5, 26],   // Rejoin T15
-      [-216, 17.0, -14],
-      [-276, 14.0, -70],
-      [-248, 12.5, -120],
-    ],
+    trackWidth: 14.0,
+    runoffWidth: 6.5,
+    samples: 900,
+    startFinishS: 190,
+    points: INJE_NORTH_POINTS,
   },
   south: {
     id: 'south',
@@ -73,20 +37,10 @@ export const COURSE_DEFS = {
     displayLengthKm: 1.375,
     corners: 8,
     trackWidth: 13.8,
-    runoffWidth: 8.5,
-    samples: 460,
-    points: [
-      [-150, 10.5, 118],
-      [-48,  10.5, 118],  // South Start/Finish straight
-      [48,   12.0, 126],
-      [108,  19.0, 168],  // T1 Uphill right
-      [74,   25.5, 236],  // T2 Blind ridge hairpin
-      [-24,  22.5, 228],  // T3 Technical left
-      [-114, 14.0, 256],  // T4 Downhill dive
-      [-210, 8.0,  218],  // T5 Valley hairpin
-      [-236, 9.5,  144],  // T6-T7 Double apex right
-      [-198, 10.5, 118],  // T8 Exit onto South straight
-    ],
+    runoffWidth: 6.0,
+    samples: 760,
+    startFinishS: 110,
+    points: INJE_SOUTH_POINTS,
   },
 };
 
@@ -308,20 +262,20 @@ export class InjeTrack {
     for (let i = 0; i < N; i++) {
       const sm = this.samples[i];
       sm.curvature = smoothed[i];
-      // Bank slightly into corners (up to ~6.5 deg)
-      sm.bankAngle = THREE.MathUtils.clamp(-sm.curvature * 3.8, -0.115, 0.115);
+      // Bank slightly into corners (up to ~6 deg)
+      sm.bankAngle = THREE.MathUtils.clamp(-sm.curvature * 2.2, -0.105, 0.105);
 
       const qBank = new THREE.Quaternion().setFromAxisAngle(sm.tangent, sm.bankAngle);
       sm.right.applyQuaternion(qBank).normalize();
       sm.up.applyQuaternion(qBank).normalize();
 
       // Place curbs on corner apexes & exits
-      if (sm.curvature > 0.0085) {
+      if (sm.curvature > 0.011) {
         sm.curbRight = true; // inside of right turn
-        if (sm.curvature > 0.015) sm.curbLeft = true;
-      } else if (sm.curvature < -0.0085) {
+        if (sm.curvature > 0.020) sm.curbLeft = true;
+      } else if (sm.curvature < -0.011) {
         sm.curbLeft = true; // inside of left turn
-        if (sm.curvature < -0.015) sm.curbRight = true;
+        if (sm.curvature < -0.020) sm.curbRight = true;
       }
     }
   }
@@ -438,13 +392,13 @@ export class InjeTrack {
     rightMesh.receiveShadow = true;
     this.group.add(leftMesh, rightMesh);
 
-    // Embankment skirts so raised uphill/downhill sections look solidly sculpted into the mountainside
+    // Embankment skirts kept compact so tight real Inje switchbacks never overlap
     const skirtMat = new THREE.MeshStandardMaterial({
       color: 0x3b6232,
       roughness: 0.96,
     });
-    const leftSkirt = this._buildSkirtGeometry(-(hw + rw), -(hw + rw + 26), -0.35, -36);
-    const rightSkirt = this._buildSkirtGeometry(hw + rw, hw + rw + 26, -0.35, -36);
+    const leftSkirt = this._buildSkirtGeometry(-(hw + rw), -(hw + rw + 7.5), -0.35, -4);
+    const rightSkirt = this._buildSkirtGeometry(hw + rw, hw + rw + 7.5, -0.35, -4);
     const lSkirtMesh = new THREE.Mesh(leftSkirt, skirtMat);
     const rSkirtMesh = new THREE.Mesh(rightSkirt, skirtMat);
     lSkirtMesh.receiveShadow = true;
@@ -679,7 +633,7 @@ export class InjeTrack {
   }
 
   _buildStartFinishComplex() {
-    const startS = 70; // Start/Finish line distance along spline
+    const startS = this.def.startFinishS || 190;
     this.startFinishS = startS;
     const frame = this.sampleAt(startS);
 

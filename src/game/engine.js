@@ -152,9 +152,9 @@ export class InjeSDMotoEngine {
 
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0x7cc4f8);
-    this.scene.fog = new THREE.FogExp2(0x9bd0f5, 0.00115);
+    this.scene.fog = new THREE.FogExp2(0x9bd0f5, 0.00072);
 
-    this.camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.25, 1600);
+    this.camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.25, 2200);
   }
 
   _initLighting() {
@@ -855,7 +855,7 @@ export class InjeSDMotoEngine {
       this.camera.fov = 42;
       this.camera.updateProjectionMatrix();
       this.camera.up.set(0, 1, 0);
-      this.camera.position.set(stagePos.x + 0.0, stagePos.y + 1.65, stagePos.z + 4.75);
+      this.camera.position.set(stagePos.x - 3.6, stagePos.y + 1.65, stagePos.z + 3.1);
       this.camera.lookAt(stagePos.x, stagePos.y + 0.88, stagePos.z);
 
       this.renderer.render(this.scene, this.camera);
