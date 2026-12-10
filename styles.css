@@ -420,8 +420,8 @@ kbd {
 
 .color-swatches {
   display: grid;
-  grid-template-columns: repeat(8, 1fr);
-  gap: 7px;
+  grid-template-columns: repeat(9, 1fr);
+  gap: 6px;
 }
 
 .swatch {

@@ -1,6 +1,22 @@
 import * as THREE from 'three';
 
 export const LIVERY_COLORS = [
+  {
+    id: 'newbie15',
+    name: '뉴비 #15 (실사 에디션)',
+    primary: 0xe11d2e,
+    bikePrimary: 0x151922,
+    bikeAccent: 0x2a3140,
+    helmetPrimary: 0xe11d2e,
+    suitUpper: 0x16181d,
+    suitRed: 0xc81e2b,
+    bootColor: 0xea451c,
+    accent: 0xf8fafc,
+    rim: 0x272b35,
+    plateBg: '#ffffff',
+    plateFg: '#111827',
+    isNewbieSuit: true,
+  },
   { id: 'crimson',  name: '크림슨 레드', primary: 0xe6243b, accent: 0xffffff, rim: 0xff4757 },
   { id: 'yamaha',   name: '레이싱 블루', primary: 0x1d4ed8, accent: 0xf8fafc, rim: 0x38bdf8 },
   { id: 'kawa',     name: '라임 그린',   primary: 0x22c55e, accent: 0x111827, rim: 0x4ade80 },
@@ -94,30 +110,107 @@ export const BIKE_SPECS = {
   },
 };
 
-function createNumberTexture(numberText, bgHex, fgHex = '#111827') {
+function createNumberTexture(numberText, bgHex, fgHex = '#111827', whitePlateStyle = false) {
   const canvas = document.createElement('canvas');
-  canvas.width = 128;
-  canvas.height = 128;
+  canvas.width = 160;
+  canvas.height = 160;
   const ctx = canvas.getContext('2d');
 
   ctx.fillStyle = bgHex;
-  ctx.fillRect(0, 0, 128, 128);
+  ctx.fillRect(0, 0, 160, 160);
 
-  // Cute racing plate border
-  ctx.fillStyle = '#fde047';
+  if (whitePlateStyle) {
+    // Photo-accurate crisp white racing number plate with bold black number + blue tech sticker!
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.roundRect(14, 18, 132, 124, 14);
+    ctx.fill();
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = '#1f2937';
+    ctx.stroke();
+
+    // Small sky-blue track tech-inspection sticker on left corner (just like photo #2!)
+    ctx.fillStyle = '#38bdf8';
+    ctx.beginPath();
+    ctx.arc(28, 122, 11, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.fillStyle = '#0f172a';
+    ctx.font = '900 84px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(String(numberText), 84, 82);
+  } else {
+    // Classic yellow racing plate border
+    ctx.fillStyle = '#fde047';
+    ctx.beginPath();
+    ctx.roundRect(12, 16, 136, 128, 22);
+    ctx.fill();
+
+    ctx.lineWidth = 6;
+    ctx.strokeStyle = '#111827';
+    ctx.stroke();
+
+    ctx.fillStyle = fgHex;
+    ctx.font = 'italic 900 78px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(String(numberText), 80, 84);
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createNewbieBackTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 320;
+  const ctx = canvas.getContext('2d');
+
+  // Deep black leather back with crimson red side piping
+  ctx.fillStyle = '#15181e';
+  ctx.fillRect(0, 0, 256, 320);
+
+  ctx.fillStyle = '#c81e2b';
+  ctx.fillRect(0, 0, 26, 320);
+  ctx.fillRect(230, 0, 26, 320);
+  // Lower red waist panel
+  ctx.fillRect(0, 256, 256, 64);
+
+  // Subtle white shoulder stitching
+  ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+  ctx.lineWidth = 4;
   ctx.beginPath();
-  ctx.roundRect(10, 14, 108, 100, 20);
-  ctx.fill();
-
-  ctx.lineWidth = 5;
-  ctx.strokeStyle = '#111827';
+  ctx.moveTo(26, 0); ctx.lineTo(26, 256);
+  ctx.moveTo(230, 0); ctx.lineTo(230, 256);
   ctx.stroke();
 
-  ctx.fillStyle = fgHex;
-  ctx.font = 'italic 900 66px sans-serif';
+  // Signature "Newbie" white arched lettering across upper back
+  ctx.fillStyle = '#f8fafc';
+  ctx.font = 'italic 800 42px sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(String(numberText), 64, 68);
+  ctx.fillText('Newbie', 128, 72);
+
+  // Lower-back sponsor stack from photo #1: GBHAN / PIRELLI / GRAVITY
+  ctx.fillStyle = '#f8fafc';
+  ctx.font = '900 26px sans-serif';
+  ctx.fillText('GBHAN', 128, 154);
+
+  ctx.fillStyle = '#facc15';
+  ctx.fillRect(58, 174, 140, 24);
+  ctx.fillStyle = '#dc2626';
+  ctx.font = '900 18px sans-serif';
+  ctx.fillText('PIRELLI', 128, 187);
+
+  ctx.fillStyle = '#e2e8f0';
+  ctx.font = '800 20px sans-serif';
+  ctx.fillText('GRAVITY', 128, 224);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -159,21 +252,55 @@ export function createSDBikeRig(config = {}) {
     return new THREE.MeshStandardMaterial(opts);
   };
 
-  const primaryMat = makeMat({ color: livery.primary, roughness: 0.25, metalness: 0.25 });
-  const accentMat = makeMat({ color: livery.accent, roughness: 0.35, metalness: 0.15 });
+  const primaryMat = makeMat({
+    color: livery.bikePrimary !== undefined ? livery.bikePrimary : livery.primary,
+    roughness: livery.isNewbieSuit ? 0.18 : 0.25,
+    metalness: livery.isNewbieSuit ? 0.35 : 0.25,
+  });
+  const accentMat = makeMat({
+    color: livery.bikeAccent !== undefined ? livery.bikeAccent : livery.accent,
+    roughness: 0.35,
+    metalness: 0.15,
+  });
+  const helmetMat = makeMat({
+    color: livery.helmetPrimary !== undefined ? livery.helmetPrimary : livery.primary,
+    roughness: 0.16,
+    metalness: 0.28,
+  });
+  const helmetAccentMat = makeMat({
+    color: livery.isNewbieSuit ? 0x111827 : livery.accent,
+    roughness: 0.3,
+    metalness: 0.2,
+  });
+  const suitUpperMat = makeMat({
+    color: livery.suitUpper !== undefined ? livery.suitUpper : livery.primary,
+    roughness: 0.52,
+    metalness: 0.08,
+  });
+  const suitRedMat = makeMat({
+    color: livery.suitRed !== undefined ? livery.suitRed : livery.primary,
+    roughness: 0.5,
+    metalness: 0.08,
+  });
+  const bootMat = makeMat({
+    color: livery.bootColor !== undefined ? livery.bootColor : livery.primary,
+    roughness: 0.45,
+    metalness: 0.12,
+  });
   const darkMetalMat = makeMat({ color: 0x1e293b, roughness: 0.45, metalness: 0.7 });
   const silverMat = makeMat({ color: 0xd1d5db, roughness: 0.3, metalness: 0.85 });
   const tireMat = makeMat({ color: 0x18181b, roughness: 0.88, metalness: 0.05 });
   const rimMat = makeMat({ color: livery.rim, roughness: 0.3, metalness: 0.5 });
-  const visorMat = makeMat({ color: 0x0f172a, roughness: 0.08, metalness: 0.9 });
+  const visorMat = makeMat({ color: 0x0b0f19, roughness: 0.06, metalness: 0.92 });
   const glassMat = makeMat({
-    color: 0x93c5fd,
+    color: livery.isNewbieSuit ? 0x1e293b : 0x93c5fd,
     transparent: true,
-    opacity: isGhost ? 0.25 : 0.42,
+    opacity: isGhost ? 0.25 : (livery.isNewbieSuit ? 0.58 : 0.42),
     roughness: 0.1,
-    metalness: 0.3,
+    metalness: 0.35,
   });
-  const suitDarkMat = makeMat({ color: 0x1f2937, roughness: 0.65 });
+  const suitDarkMat = makeMat({ color: 0x181a20, roughness: 0.6 });
+  const sliderMat = makeMat({ color: livery.isNewbieSuit ? 0x111827 : 0xfacc15, roughness: 0.45 });
   const goldMat = makeMat({ color: 0xfacc15, roughness: 0.3, metalness: 0.75 });
 
   // Hierarchy: root -> leanPivot -> pitchPivot (at rear wheel contact) -> chassisGroup
@@ -292,8 +419,9 @@ export function createSDBikeRig(config = {}) {
   chassis.add(tailLight);
 
   // ---------- Bike-Type Specific Fairings & Styling ----------
-  const numTex = createNumberTexture(raceNumber, `#${livery.primary.toString(16).padStart(6, '0')}`);
-  const numPlateMat = isGhost ? primaryMat : new THREE.MeshStandardMaterial({ map: numTex, roughness: 0.3 });
+  const bikeHex = `#${(livery.bikePrimary !== undefined ? livery.bikePrimary : livery.primary).toString(16).padStart(6, '0')}`;
+  const numTex = createNumberTexture(raceNumber, bikeHex, livery.plateFg || '#111827', !!livery.isNewbieSuit);
+  const numPlateMat = isGhost ? primaryMat : new THREE.MeshStandardMaterial({ map: numTex, roughness: 0.28 });
 
   if (isNaked) {
     // Exposed colorful Trellis Frame tubes!
@@ -360,9 +488,10 @@ export function createSDBikeRig(config = {}) {
   frontFork.position.set(0, 0.86, frontZ - 0.24);
   chassis.add(frontFork);
 
-  // Upside-down Gold Racing Forks
+  // Upside-down Racing Forks (black stealth forks for #15 Newbie edition, gold otherwise)
+  const forkMat = livery.isNewbieSuit ? darkMetalMat : goldMat;
   for (const sx of [-0.16, 0.16]) {
-    const forkTube = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.036, 0.86, 8), goldMat);
+    const forkTube = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.036, 0.86, 8), forkMat);
     forkTube.position.set(sx, -0.22, 0.12);
     forkTube.rotation.x = -0.34;
     frontFork.add(forkTube);
@@ -449,48 +578,93 @@ export function createSDBikeRig(config = {}) {
   chassis.add(riderGroup);
 
   // Compact Racing Suit Torso (tucked forward)
-  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.23, 0.28, 8, 12), primaryMat);
+  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.23, 0.28, 8, 12), suitUpperMat);
   torso.position.set(0, 0.28, 0.08);
   torso.rotation.x = isNaked ? 0.32 : 0.55;
   torso.castShadow = !isGhost;
   riderGroup.add(torso);
 
-  // Racing aerodynamic speed hump on back!
-  const hump = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.18, 0.26), accentMat);
-  hump.position.set(0, 0.44, -0.12);
+  // Lower crimson waist/hip band matching photo #1
+  if (livery.isNewbieSuit) {
+    const hipBand = new THREE.Mesh(new THREE.CylinderGeometry(0.225, 0.235, 0.18, 12), suitRedMat);
+    hipBand.position.set(0, 0.06, -0.02);
+    hipBand.rotation.x = 0.45;
+    riderGroup.add(hipBand);
+  }
+
+  // Racing aerodynamic speed hump + Photo-accurate "Newbie / GBHAN / PIRELLI / GRAVITY" back panel!
+  const hump = new THREE.Mesh(
+    new THREE.BoxGeometry(0.26, 0.22, 0.24),
+    livery.isNewbieSuit ? suitUpperMat : accentMat
+  );
+  hump.position.set(0, 0.43, -0.13);
   hump.rotation.x = 0.5;
   riderGroup.add(hump);
 
-  // Cute Chibi Arms reaching for handlebars
-  for (const sx of [-0.26, 0.26]) {
-    const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.085, 0.34, 6, 8), suitDarkMat);
-    arm.position.set(sx, 0.26, 0.34);
-    arm.rotation.x = 1.15;
-    arm.rotation.z = sx > 0 ? 0.22 : -0.22;
-    riderGroup.add(arm);
+  if (livery.isNewbieSuit && !isGhost) {
+    const backTex = createNewbieBackTexture();
+    const backPatch = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.36, 0.44),
+      new THREE.MeshStandardMaterial({ map: backTex, roughness: 0.52 })
+    );
+    backPatch.position.set(0, 0.31, -0.21);
+    backPatch.rotation.y = Math.PI;
+    backPatch.rotation.x = -0.52;
+    riderGroup.add(backPatch);
+  }
 
-    const glove = new THREE.Mesh(new THREE.SphereGeometry(0.095, 8, 8), accentMat);
+  // Cute Chibi Arms reaching for handlebars (Crimson Red upper sleeves + Black forearms for #15!)
+  for (const sx of [-0.26, 0.26]) {
+    const upperArm = new THREE.Mesh(
+      new THREE.CapsuleGeometry(0.088, 0.18, 6, 8),
+      livery.isNewbieSuit ? suitRedMat : suitDarkMat
+    );
+    upperArm.position.set(sx, 0.31, 0.22);
+    upperArm.rotation.x = 1.15;
+    upperArm.rotation.z = sx > 0 ? 0.22 : -0.22;
+    riderGroup.add(upperArm);
+
+    const forearm = new THREE.Mesh(new THREE.CapsuleGeometry(0.078, 0.2, 6, 8), suitDarkMat);
+    forearm.position.set(sx * 1.03, 0.22, 0.42);
+    forearm.rotation.x = 1.18;
+    forearm.rotation.z = sx > 0 ? 0.18 : -0.18;
+    riderGroup.add(forearm);
+
+    const glove = new THREE.Mesh(
+      new THREE.SphereGeometry(0.095, 8, 8),
+      livery.isNewbieSuit ? suitDarkMat : accentMat
+    );
     glove.position.set(sx * 1.1, 0.16, 0.56);
     riderGroup.add(glove);
   }
 
-  // Articulated Legs (flare outward for Knee-Down hang-off!)
+  // Articulated Legs (Crimson Red thighs + Black knee armor/sliders + Red-Orange Boots for #15!)
   const makeLeg = (sideSign) => {
     const legPivot = new THREE.Group();
     legPivot.position.set(sideSign * 0.16, 0.05, -0.04);
 
-    const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.095, 0.24, 6, 8), suitDarkMat);
+    const thigh = new THREE.Mesh(
+      new THREE.CapsuleGeometry(0.098, 0.24, 6, 8),
+      livery.isNewbieSuit ? suitRedMat : suitDarkMat
+    );
     thigh.position.set(sideSign * 0.06, -0.06, 0.12);
     thigh.rotation.x = 1.05;
     legPivot.add(thigh);
 
-    // Bright Knee Slider Puck!
-    const slider = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.12, 0.14), goldMat);
+    // Knee Slider Puck (black matte racing pucks on #15, gold on others)
+    const slider = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.125, 0.145), sliderMat);
     slider.position.set(sideSign * 0.16, -0.14, 0.26);
     legPivot.add(slider);
 
-    const boot = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.14, 0.24), primaryMat);
-    boot.position.set(sideSign * 0.08, -0.34, 0.06);
+    // Shin panel (black calf with white stripe detail)
+    const shin = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.18, 6, 8), suitDarkMat);
+    shin.position.set(sideSign * 0.09, -0.24, 0.15);
+    shin.rotation.x = -0.35;
+    legPivot.add(shin);
+
+    // Racing Boots (Vibrant Red-Orange just like photo #1!)
+    const boot = new THREE.Mesh(new THREE.BoxGeometry(0.135, 0.15, 0.25), bootMat);
+    boot.position.set(sideSign * 0.08, -0.35, 0.06);
     legPivot.add(boot);
 
     return legPivot;
@@ -501,37 +675,42 @@ export function createSDBikeRig(config = {}) {
   const rightLeg = makeLeg(-1);
   riderGroup.add(leftLeg, rightLeg);
 
-  // ---------- OVERSIZED SD HELMET (Star of the show!) ----------
+  // ---------- OVERSIZED SD HELMET (Glossy Crimson Red Helmet on #15!) ----------
   const headGroup = new THREE.Group();
   headGroup.position.set(0, 0.72, isNaked ? 0.18 : 0.3);
   riderGroup.add(headGroup);
 
-  const helmetShell = new THREE.Mesh(new THREE.SphereGeometry(0.37, 18, 16), primaryMat);
+  const helmetShell = new THREE.Mesh(new THREE.SphereGeometry(0.37, 18, 16), helmetMat);
   helmetShell.scale.set(1.0, 0.96, 1.08);
   helmetShell.castShadow = !isGhost;
   headGroup.add(helmetShell);
 
-  // Racing center stripe on helmet
+  // Racing center stripe / vent trim on helmet
   const helmetStripe = new THREE.Mesh(
-    new THREE.TorusGeometry(0.365, 0.042, 8, 20, Math.PI * 1.1),
-    accentMat
+    new THREE.TorusGeometry(0.365, 0.036, 8, 20, Math.PI * 1.05),
+    helmetAccentMat
   );
   helmetStripe.rotation.y = Math.PI / 2;
   helmetStripe.rotation.z = -0.3;
   headGroup.add(helmetStripe);
 
-  // Glossy Curved Visor + Cute Expressive Eyes Hint
+  // Glossy Curved Dark Smoked Visor
   const visor = new THREE.Mesh(
-    new THREE.SphereGeometry(0.355, 16, 12, -Math.PI * 0.38, Math.PI * 0.76, Math.PI * 0.3, Math.PI * 0.34),
+    new THREE.SphereGeometry(0.356, 16, 12, -Math.PI * 0.39, Math.PI * 0.78, Math.PI * 0.3, Math.PI * 0.35),
     visorMat
   );
   visor.position.set(0, 0.02, 0.06);
   headGroup.add(visor);
 
+  // Chin vent detail on helmet
+  const chinVent = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.06, 0.08), suitDarkMat);
+  chinVent.position.set(0, -0.17, 0.36);
+  headGroup.add(chinVent);
+
   // Helmet Accessories!
   if (helmetStyle === 'aero') {
-    const fin = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.08, 0.28), accentMat);
-    fin.position.set(0, 0.16, -0.34);
+    const fin = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.075, 0.3), helmetAccentMat);
+    fin.position.set(0, 0.16, -0.35);
     fin.rotation.x = 0.25;
     headGroup.add(fin);
   } else if (helmetStyle === 'cat') {
@@ -539,7 +718,7 @@ export function createSDBikeRig(config = {}) {
     const innerGeo = new THREE.ConeGeometry(0.065, 0.16, 4);
     const pinkMat = makeMat({ color: 0xfda4af, roughness: 0.4 });
     for (const sx of [-0.2, 0.2]) {
-      const ear = new THREE.Mesh(earGeo, primaryMat);
+      const ear = new THREE.Mesh(earGeo, helmetMat);
       ear.position.set(sx, 0.35, -0.02);
       ear.rotation.z = sx > 0 ? -0.35 : 0.35;
       ear.rotation.y = Math.PI / 4;

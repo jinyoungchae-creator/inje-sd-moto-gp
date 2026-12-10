@@ -70,14 +70,14 @@ class InjeSDMotoGame {
     this.hud = new GameHUD();
     this.audio = new MotoAudio();
 
-    // User selections
+    // User selections (Photo-matched protagonist default: #15 Newbie on Black YZF-R3!)
     this.config = {
       courseId: 'full',
       mode: 'race', // 'race' | 'timeattack'
-      bikeType: 'superbike',
-      colorId: 'crimson',
+      bikeType: 'r3',
+      colorId: 'newbie15',
       helmetStyle: 'aero',
-      raceNumber: 46,
+      raceNumber: 15,
     };
 
     this.records = this._loadRecords();
@@ -285,7 +285,11 @@ class InjeSDMotoGame {
     LIVERY_COLORS.forEach((c) => {
       const btn = document.createElement('button');
       btn.className = `swatch ${c.id === this.config.colorId ? 'active' : ''}`;
-      btn.style.background = `#${c.primary.toString(16).padStart(6, '0')}`;
+      if (c.isNewbieSuit) {
+        btn.style.background = 'linear-gradient(135deg, #151922 50%, #e11d2e 50%)';
+      } else {
+        btn.style.background = `#${c.primary.toString(16).padStart(6, '0')}`;
+      }
       btn.title = c.name;
       btn.addEventListener('click', () => {
         this.config.colorId = c.id;
@@ -341,7 +345,7 @@ class InjeSDMotoGame {
 
     // Entry Number Picker
     const numDisplay = document.getElementById('rider-number-display');
-    const favoriteNumbers = [1, 7, 10, 20, 27, 46, 58, 63, 77, 88, 93, 99];
+    const favoriteNumbers = [1, 7, 10, 15, 20, 27, 46, 58, 63, 77, 88, 93, 96, 97, 99];
     let numIdx = favoriteNumbers.indexOf(this.config.raceNumber);
     const updateNum = (delta) => {
       numIdx = (numIdx + delta + favoriteNumbers.length) % favoriteNumbers.length;
@@ -535,7 +539,7 @@ class InjeSDMotoGame {
           this.racersGroup.add(rig.root);
           const livery = LIVERY_COLORS.find((c) => c.id === this.config.colorId) || LIVERY_COLORS[0];
           const racer = {
-            name: `나 (#${this.config.raceNumber})`,
+            name: `Newbie (#${this.config.raceNumber})`,
             isPlayer: true,
             rig,
             physics: phys,
@@ -581,7 +585,7 @@ class InjeSDMotoGame {
       phys.resetOnGrid(sfS - 5.0, 0);
       this.racersGroup.add(rig.root);
       const racer = {
-        name: `나 (#${this.config.raceNumber})`,
+        name: `Newbie (#${this.config.raceNumber})`,
         isPlayer: true,
         rig,
         physics: phys,
