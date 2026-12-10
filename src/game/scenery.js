@@ -404,11 +404,21 @@ function buildPaddockPlaza() {
     tentBody.position.set(-14, 1.5, z);
     g.add(tentBody);
 
-    // Race Transporter Semi-Trailer parked behind tent
-    const trailer = new THREE.Mesh(new THREE.BoxGeometry(13.5, 3.8, 3.0), canopyMat);
-    trailer.position.set(10, 2.4, z);
-    trailer.castShadow = true;
-    g.add(trailer);
+    // Race Transporter Semi-Trailer parked behind tent (slot 2 = iconic GBHAN RIDING SCHOOL truck!)
+    if (i === 2) {
+      const gbTex = makeBannerTexture('GBHAN', 'RIDING SCHOOL · INJE', '#14171f', '#e11d2e', '#ffffff');
+      const gbSide = new THREE.MeshStandardMaterial({ map: gbTex, roughness: 0.45 });
+      const trailer = new THREE.Mesh(
+        new THREE.BoxGeometry(14.5, 4.2, 3.2),
+        [darkMat, darkMat, darkMat, darkMat, gbSide, gbSide]
+      );
+      trailer.position.set(10, 2.6, z);
+      g.add(trailer);
+    } else {
+      const trailer = new THREE.Mesh(new THREE.BoxGeometry(13.5, 3.8, 3.0), canopyMat);
+      trailer.position.set(10, 2.4, z);
+      g.add(trailer);
+    }
     const cab = new THREE.Mesh(new THREE.BoxGeometry(3.2, 3.0, 2.8), darkMat);
     cab.position.set(18.2, 1.9, z);
     g.add(cab);

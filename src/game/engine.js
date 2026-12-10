@@ -74,10 +74,10 @@ export class InjeSDMotoEngine {
     this.config = {
       courseId: 'full',
       mode: 'race',
-      bikeType: 'superbike',
-      colorId: 'crimson',
+      bikeType: 'r3',
+      colorId: 'newbie15',
       helmetStyle: 'aero',
-      raceNumber: 46,
+      raceNumber: 15,
       ...initialConfig,
     };
 
@@ -390,7 +390,7 @@ export class InjeSDMotoEngine {
           this.racersGroup.add(rig.root);
           const livery = LIVERY_COLORS.find((c) => c.id === this.config.colorId) || LIVERY_COLORS[0];
           const racer = {
-            name: `나 (#${this.config.raceNumber})`,
+            name: `Newbie (#${this.config.raceNumber})`,
             isPlayer: true,
             rig,
             physics: phys,
@@ -435,7 +435,7 @@ export class InjeSDMotoEngine {
       phys.resetOnGrid(sfS - 5.0, 0);
       this.racersGroup.add(rig.root);
       const racer = {
-        name: `나 (#${this.config.raceNumber})`,
+        name: `Newbie (#${this.config.raceNumber})`,
         isPlayer: true,
         rig,
         physics: phys,

@@ -25,7 +25,7 @@ const HELMET_STYLES = [
   { id: 'visor', label: '레트로 고글' },
 ];
 
-const FAVORITE_NUMBERS = [1, 7, 10, 20, 27, 46, 58, 63, 77, 88, 93, 99];
+const FAVORITE_NUMBERS = [1, 7, 10, 15, 20, 27, 46, 58, 63, 77, 88, 93, 96, 97, 99];
 
 interface RaceResult {
   playerRank: number;
@@ -47,10 +47,10 @@ export default function App() {
 
   const [courseId, setCourseId] = useState<'full' | 'north' | 'south'>('full');
   const [mode, setMode] = useState<'race' | 'timeattack'>('race');
-  const [bikeType, setBikeType] = useState<'superbike' | 'naked' | 'ninja400' | 'r3' | 'minigp'>('superbike');
-  const [colorId, setColorId] = useState<string>('crimson');
+  const [bikeType, setBikeType] = useState<'superbike' | 'naked' | 'ninja400' | 'r3' | 'minigp'>('r3');
+  const [colorId, setColorId] = useState<string>('newbie15');
   const [helmetStyle, setHelmetStyle] = useState<string>('aero');
-  const [raceNumber, setRaceNumber] = useState<number>(46);
+  const [raceNumber, setRaceNumber] = useState<number>(15);
 
   const [gameState, setGameState] = useState<'menu' | 'countdown' | 'racing' | 'paused' | 'finished'>('menu');
   const [muted, setMuted] = useState<boolean>(false);
@@ -243,11 +243,15 @@ export default function App() {
                 팀 컬러 &amp; 슈트 <span className="en-tag">LIVERY</span>
               </h2>
               <div className="color-swatches">
-                {LIVERY_COLORS.map((c) => (
+                {LIVERY_COLORS.map((c: any) => (
                   <button
                     key={c.id}
                     className={`swatch ${colorId === c.id ? 'active' : ''}`}
-                    style={{ background: `#${c.primary.toString(16).padStart(6, '0')}` }}
+                    style={{
+                      background: c.isNewbieSuit
+                        ? 'linear-gradient(135deg, #151922 50%, #e11d2e 50%)'
+                        : `#${c.primary.toString(16).padStart(6, '0')}`,
+                    }}
                     title={c.name}
                     onClick={() => setColorId(c.id)}
                   />
