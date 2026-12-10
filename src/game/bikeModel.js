@@ -15,6 +15,7 @@ export const BIKE_SPECS = {
   superbike: {
     id: 'superbike',
     name: '슈퍼바이크 1000cc',
+    raceClass: 'open',
     maxSpeedKmh: 288,
     accel: 34.0,
     brake: 48.0,
@@ -25,37 +26,71 @@ export const BIKE_SPECS = {
     wheeliePower: 1.08,
     engineBaseHz: 92,
     engineProfile: 'inline4',
-    uiStats: { speed: 96, accel: 90, handling: 76 },
+    uiStats: { speed: 96, accel: 92, handling: 76 },
   },
   naked: {
     id: 'naked',
-    name: '네이키드 800cc',
+    name: '미들급 네이키드 800cc',
+    raceClass: 'open',
     maxSpeedKmh: 262,
-    accel: 36.5,
+    accel: 35.5,
     brake: 49.0,
-    turnRate: 2.02,
-    leanSpeed: 4.4,
+    turnRate: 2.0,
+    leanSpeed: 4.3,
     maxLeanDeg: 51,
-    grip: 1.08,
+    grip: 1.06,
     wheeliePower: 1.15,
     engineBaseHz: 70,
     engineProfile: 'twin',
-    uiStats: { speed: 83, accel: 94, handling: 88 },
+    uiStats: { speed: 84, accel: 90, handling: 85 },
+  },
+  ninja400: {
+    id: 'ninja400',
+    name: '닌자 400 (399cc)',
+    raceClass: 'quarter',
+    maxSpeedKmh: 232,
+    accel: 31.5,
+    brake: 50.5,
+    turnRate: 2.12,
+    leanSpeed: 4.6,
+    maxLeanDeg: 52.5,
+    grip: 1.13,
+    wheeliePower: 0.96,
+    engineBaseHz: 82,
+    engineProfile: 'twin',
+    uiStats: { speed: 75, accel: 82, handling: 91 },
+  },
+  r3: {
+    id: 'r3',
+    name: 'YZF-R3 (321cc)',
+    raceClass: 'quarter',
+    maxSpeedKmh: 222,
+    accel: 30.2,
+    brake: 51.0,
+    turnRate: 2.19,
+    leanSpeed: 4.8,
+    maxLeanDeg: 53.5,
+    grip: 1.17,
+    wheeliePower: 0.92,
+    engineBaseHz: 98,
+    engineProfile: 'twin',
+    uiStats: { speed: 71, accel: 78, handling: 95 },
   },
   minigp: {
     id: 'minigp',
     name: '미니 GP 250cc',
-    maxSpeedKmh: 238,
-    accel: 33.0,
-    brake: 52.0,
+    raceClass: 'mini',
+    maxSpeedKmh: 204,
+    accel: 28.5,
+    brake: 52.5,
     turnRate: 2.28,
     leanSpeed: 5.1,
     maxLeanDeg: 54,
     grip: 1.22,
-    wheeliePower: 0.92,
+    wheeliePower: 0.86,
     engineBaseHz: 118,
     engineProfile: 'single',
-    uiStats: { speed: 72, accel: 82, handling: 98 },
+    uiStats: { speed: 64, accel: 72, handling: 98 },
   },
 };
 
@@ -106,6 +141,9 @@ export function createSDBikeRig(config = {}) {
   const livery = LIVERY_COLORS.find((c) => c.id === colorId) || LIVERY_COLORS[0];
   const isMini = bikeType === 'minigp';
   const isNaked = bikeType === 'naked';
+  const isNinja400 = bikeType === 'ninja400';
+  const isR3 = bikeType === 'r3';
+  const isQuarter = isNinja400 || isR3;
 
   const makeMat = (opts) => {
     if (isGhost) {
@@ -143,11 +181,11 @@ export function createSDBikeRig(config = {}) {
   const leanPivot = new THREE.Group();
   root.add(leanPivot);
 
-  const scaleFactor = isMini ? 0.88 : 1.0;
-  const wheelRadius = isMini ? 0.34 : 0.38;
-  const wheelWidth = isMini ? 0.26 : 0.23;
-  const rearZ = isMini ? -0.64 : -0.78;
-  const frontZ = isMini ? 0.68 : 0.82;
+  const scaleFactor = isMini ? 0.87 : (isQuarter ? 0.94 : 1.0);
+  const wheelRadius = isMini ? 0.34 : (isQuarter ? 0.365 : 0.38);
+  const wheelWidth = isMini ? 0.25 : (isQuarter ? 0.21 : 0.23);
+  const rearZ = isMini ? -0.64 : (isQuarter ? -0.73 : -0.78);
+  const frontZ = isMini ? 0.68 : (isQuarter ? 0.77 : 0.82);
 
   // Pitch pivot sits at the rear tire contact patch so wheelie rotates cleanly around rear tire!
   const pitchPivot = new THREE.Group();
@@ -295,6 +333,25 @@ export function createSDBikeRig(config = {}) {
         wing.rotation.z = sx > 0 ? -0.18 : 0.18;
         chassis.add(wing);
       }
+    } else if (isNinja400) {
+      // Ninja 400 sharp angular layered side air-vent fins & chin spoiler!
+      for (const sx of [-0.29, 0.29]) {
+        const fin = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.24, 0.54), darkMetalMat);
+        fin.position.set(sx, 0.62, 0.34);
+        fin.rotation.x = 0.22;
+        chassis.add(fin);
+      }
+      const chin = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.14, 0.42), darkMetalMat);
+      chin.position.set(0, 0.33, 0.44);
+      chassis.add(chin);
+    } else if (isR3) {
+      // YZF-R3 sleek recessed side gills & compact athletic belly pan
+      for (const sx of [-0.28, 0.28]) {
+        const gill = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.16, 0.42), accentMat);
+        gill.position.set(sx, 0.74, 0.32);
+        gill.rotation.x = -0.18;
+        chassis.add(gill);
+      }
     }
   }
 
@@ -347,18 +404,42 @@ export function createSDBikeRig(config = {}) {
     frontFork.add(numMini);
   } else {
     const nose = new THREE.Mesh(new THREE.SphereGeometry(0.32, 12, 10), primaryMat);
-    nose.scale.set(0.95, 0.82, 1.15);
+    nose.scale.set(isQuarter ? 0.88 : 0.95, isNinja400 ? 0.76 : 0.82, isQuarter ? 1.24 : 1.15);
     nose.position.set(0, 0.12, 0.24);
     frontFork.add(nose);
 
     const screen = new THREE.Mesh(new THREE.SphereGeometry(0.26, 12, 10), glassMat);
-    screen.scale.set(0.9, 0.7, 1.1);
-    screen.position.set(0, 0.3, 0.15);
+    screen.scale.set(0.86, isR3 ? 0.82 : 0.7, 1.12);
+    screen.position.set(0, isR3 ? 0.34 : 0.3, 0.15);
     frontFork.add(screen);
 
-    const numPlate = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.3), numPlateMat);
-    numPlate.position.set(0, 0.18, 0.56);
-    numPlate.rotation.x = -0.4;
+    // Distinct Quarter-Class Face Details!
+    const ledMat = makeMat({ color: 0xffffff, emissive: 0xe0f2fe, emissiveIntensity: 1.7 });
+    if (isR3) {
+      // Iconic YZF-R3 central M1-style Ram-Air center duct + slim twin LED eyes!
+      const duct = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.14, 0.14), darkMetalMat);
+      duct.position.set(0, 0.06, 0.52);
+      frontFork.add(duct);
+      for (const sx of [-0.14, 0.14]) {
+        const eye = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.045, 0.08), ledMat);
+        eye.position.set(sx, 0.08, 0.50);
+        eye.rotation.z = sx > 0 ? 0.2 : -0.2;
+        frontFork.add(eye);
+      }
+    } else if (isNinja400) {
+      // Iconic Ninja 400 sharp angled twin headlights & aggressive chin brow!
+      for (const sx of [-0.13, 0.13]) {
+        const eye = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.065, 0.1), ledMat);
+        eye.position.set(sx, 0.06, 0.52);
+        eye.rotation.z = sx > 0 ? 0.34 : -0.34;
+        eye.rotation.y = sx > 0 ? 0.22 : -0.22;
+        frontFork.add(eye);
+      }
+    }
+
+    const numPlate = new THREE.Mesh(new THREE.PlaneGeometry(0.32, 0.28), numPlateMat);
+    numPlate.position.set(0, isQuarter ? 0.25 : 0.18, isQuarter ? 0.48 : 0.56);
+    numPlate.rotation.x = -0.45;
     frontFork.add(numPlate);
   }
 

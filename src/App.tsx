@@ -10,9 +10,11 @@ const COURSES = [
 ];
 
 const BIKE_TYPES = [
-  { id: 'superbike', name: '슈퍼바이크', cc: '1000cc · 최고속' },
-  { id: 'naked', name: '네이키드', cc: '800cc · 밸런스' },
-  { id: 'minigp', name: '미니 GP', cc: '250cc · 코너링' },
+  { id: 'superbike', name: '슈퍼바이크', cc: '1000cc · 리터급', span: 'span-3' },
+  { id: 'naked', name: '네이키드', cc: '800cc · 미들급', span: 'span-3' },
+  { id: 'ninja400', name: '닌자 400', cc: '399cc · 쿼터', span: 'span-2' },
+  { id: 'r3', name: 'YZF-R3', cc: '321cc · 쿼터', span: 'span-2' },
+  { id: 'minigp', name: '미니 GP', cc: '250cc · 코너링', span: 'span-2' },
 ];
 
 const HELMET_STYLES = [
@@ -45,7 +47,7 @@ export default function App() {
 
   const [courseId, setCourseId] = useState<'full' | 'north' | 'south'>('full');
   const [mode, setMode] = useState<'race' | 'timeattack'>('race');
-  const [bikeType, setBikeType] = useState<'superbike' | 'naked' | 'minigp'>('superbike');
+  const [bikeType, setBikeType] = useState<'superbike' | 'naked' | 'ninja400' | 'r3' | 'minigp'>('superbike');
   const [colorId, setColorId] = useState<string>('crimson');
   const [helmetStyle, setHelmetStyle] = useState<string>('aero');
   const [raceNumber, setRaceNumber] = useState<number>(46);
@@ -204,8 +206,10 @@ export default function App() {
                 {BIKE_TYPES.map((b) => (
                   <button
                     key={b.id}
-                    className={`bike-type-btn ${bikeType === b.id ? 'active' : ''}`}
-                    onClick={() => setBikeType(b.id as 'superbike' | 'naked' | 'minigp')}
+                    className={`bike-type-btn ${b.span} ${bikeType === b.id ? 'active' : ''}`}
+                    onClick={() =>
+                      setBikeType(b.id as 'superbike' | 'naked' | 'ninja400' | 'r3' | 'minigp')
+                    }
                   >
                     <span className="bt-name">{b.name}</span>
                     <span className="bt-cc">{b.cc}</span>
