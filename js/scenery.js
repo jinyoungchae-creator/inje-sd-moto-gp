@@ -12,23 +12,24 @@ import * as THREE from 'three';
 export function buildInjeScenery(track) {
   const group = new THREE.Group();
 
-  // 1. Valley Terrain Floor (gentle rolling hills kept safely below track elevation)
-  const terrainGeo = new THREE.PlaneGeometry(1800, 1800, 72, 72);
+  // 1. Valley Terrain Floor sized for the full 1km+ real Inje Speedium circuit
+  const terrainGeo = new THREE.PlaneGeometry(3000, 3000, 88, 88);
   terrainGeo.rotateX(-Math.PI / 2);
   const posAttr = terrainGeo.attributes.position;
   for (let i = 0; i < posAttr.count; i++) {
     const x = posAttr.getX(i);
     const z = posAttr.getZ(i);
     const distFromCenter = Math.hypot(x, z);
-    // Keep inner circuit basin low (y ~ 2-5m), rise into dramatic Gangwon mountains outside r > 360m
-    let h = 2.0 + Math.sin(x * 0.015) * 2.2 + Math.cos(z * 0.014) * 2.2;
-    if (distFromCenter > 340) {
-      const m = (distFromCenter - 340) / 520;
+    // Keep inner circuit valley safely below lowest track elevation (~6.5m),
+    // then rise into dramatic Gangwon-do mountain peaks outside r > 620m
+    let h = 1.5 + Math.sin(x * 0.012) * 1.4 + Math.cos(z * 0.011) * 1.4;
+    if (distFromCenter > 620) {
+      const m = (distFromCenter - 620) / 720;
       const ridge =
-        Math.sin(x * 0.009 + 1.2) * Math.cos(z * 0.008) * 55 +
-        Math.sin(x * 0.022 - z * 0.019) * 24 +
-        75;
-      h += Math.pow(m, 1.35) * Math.max(20, ridge);
+        Math.sin(x * 0.007 + 1.2) * Math.cos(z * 0.006) * 75 +
+        Math.sin(x * 0.018 - z * 0.015) * 32 +
+        115;
+      h += Math.pow(m, 1.35) * Math.max(30, ridge);
     }
     posAttr.setY(i, h);
   }
@@ -74,33 +75,37 @@ export function buildInjeScenery(track) {
     new THREE.Quaternion().setFromAxisAngle(flatUp, Math.PI)
   );
 
-  // Main Grandstand (left side of straight, facing track)
+  // Main Grandstand (left/west side of straight, facing track)
   const grandstand = buildGrandstand();
   grandstand.position.copy(startFrame.pos)
-    .addScaledVector(startFrame.right, -(track.halfWidth + 21))
-    .addScaledVector(startFrame.tangent, 18);
+    .addScaledVector(startFrame.right, -(track.halfWidth + 20))
+    .addScaledVector(startFrame.tangent, 12);
   grandstand.position.y = startFrame.pos.y - 0.5;
   grandstand.quaternion.copy(facingTrackRightQuat);
-  group.add(grandstand);
+  if (track.courseId !== 'south') {
+    group.add(grandstand);
+  }
 
-  // Pit Garages & Race Control Tower (right side of straight, facing track)
+  // Pit Garages & Race Control Tower (right/east side of straight, exact real Inje GPX side!)
   const pitComplex = buildPitComplex();
   pitComplex.position.copy(startFrame.pos)
     .addScaledVector(startFrame.right, track.halfWidth + 16)
     .addScaledVector(startFrame.tangent, -8);
   pitComplex.position.y = startFrame.pos.y - 0.5;
   pitComplex.quaternion.copy(facingTrackRightQuat);
-  group.add(pitComplex);
+  if (track.courseId !== 'south') {
+    group.add(pitComplex);
+  }
 
-  // 3. Iconic Inje Speedium Hotel & Condo perched on the hillside!
+  // 3. Iconic Inje Speedium Hotel & Condo perched on the eastern hillside overlooking Main Straight & Pit!
   const hotel = buildInjeHotel();
   if (track.courseId === 'south') {
-    hotel.position.set(165, 22, 195);
-    hotel.rotation.y = -2.2;
+    hotel.position.set(220, 40, 120);
+    hotel.rotation.y = -2.1;
   } else {
-    // Overlooks T3-T4 & Main Straight just like the real circuit!
-    hotel.position.set(192, 34, -48);
-    hotel.rotation.y = -0.65;
+    // Sits cleanly on the wide plateau between Main Straight (x=116) & Eastern Ridge (x=360)
+    hotel.position.set(242, 34, -105);
+    hotel.rotation.y = -Math.PI * 0.45;
   }
   group.add(hotel);
 
@@ -285,17 +290,17 @@ function buildPineForest(track) {
     return (seed - 1) / 2147483646;
   };
 
-  for (let i = 0; i < 650; i++) {
+  for (let i = 0; i < 1100; i++) {
     const angle = rand() * Math.PI * 2;
-    const radius = 50 + rand() * 520;
+    const radius = 60 + rand() * 980;
     const x = Math.cos(angle) * radius;
     const z = Math.sin(angle) * radius;
 
-    // Ensure tree is never on top of the track or pit area
+    // Ensure tree is never on top of the track, grandstand, pit area, or hotel
     let tooClose = false;
     let nearestY = 4;
     let bestDistSq = Infinity;
-    for (let k = 0; k < track.samples.length; k += 4) {
+    for (let k = 0; k < track.samples.length; k += 5) {
       const sp = track.samples[k].pos;
       const dx = x - sp.x;
       const dz = z - sp.z;
@@ -309,20 +314,21 @@ function buildPineForest(track) {
         nearestY = sp.y;
       }
     }
+    // Keep Main Straight paddock/grandstand & hotel footprint clear
+    if (!tooClose && x > 65 && x < 285 && z > -210 && z < 10) tooClose = true;
     if (tooClose) continue;
 
     // Approximate terrain height
     const distFromCenter = Math.hypot(x, z);
-    let y = 2.0 + Math.sin(x * 0.015) * 2.2 + Math.cos(z * 0.014) * 2.2;
-    if (distFromCenter > 340) {
-      const m = (distFromCenter - 340) / 520;
+    let y = 1.5 + Math.sin(x * 0.012) * 1.4 + Math.cos(z * 0.011) * 1.4;
+    if (distFromCenter > 620) {
+      const m = (distFromCenter - 620) / 720;
       const ridge =
-        Math.sin(x * 0.009 + 1.2) * Math.cos(z * 0.008) * 55 +
-        Math.sin(x * 0.022 - z * 0.019) * 24 +
-        75;
-      y += Math.pow(m, 1.35) * Math.max(20, ridge);
-    } else if (bestDistSq < 1800) {
-      // Gently blend hillside trees near raised track sections
+        Math.sin(x * 0.007 + 1.2) * Math.cos(z * 0.006) * 75 +
+        Math.sin(x * 0.018 - z * 0.015) * 32 +
+        115;
+      y += Math.pow(m, 1.35) * Math.max(30, ridge);
+    } else if (bestDistSq < 2400) {
       y = Math.max(y, nearestY - 9);
     }
 

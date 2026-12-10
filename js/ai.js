@@ -78,13 +78,13 @@ export class AIRiderController {
     // 1. Look-ahead curvature analysis for racing line & target corner speed
     let maxAheadCurv = 0;
     let apexCurv = 0;
-    for (let d = 14; d <= 92; d += 10) {
+    for (let d = 16; d <= 120; d += 12) {
       const f = track.sampleAt(phys.s + d);
       const ac = Math.abs(f.curvature);
       if (ac > maxAheadCurv) {
         maxAheadCurv = ac;
       }
-      if (d >= 18 && d <= 42 && Math.abs(f.curvature) > Math.abs(apexCurv)) {
+      if (d >= 16 && d <= 48 && Math.abs(f.curvature) > Math.abs(apexCurv)) {
         apexCurv = f.curvature;
       }
     }
