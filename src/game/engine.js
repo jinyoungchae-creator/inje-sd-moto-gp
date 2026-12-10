@@ -143,7 +143,7 @@ export class InjeSDMotoEngine {
       antialias: true,
       powerPreference: 'high-performance',
     });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
     this.renderer.setSize(window.innerWidth, window.innerHeight);
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -164,11 +164,11 @@ export class InjeSDMotoEngine {
     const sun = new THREE.DirectionalLight(0xfff7e6, 2.2);
     sun.position.set(160, 240, 120);
     sun.castShadow = true;
-    sun.shadow.mapSize.width = 2048;
-    sun.shadow.mapSize.height = 2048;
+    sun.shadow.mapSize.width = 1024;
+    sun.shadow.mapSize.height = 1024;
     sun.shadow.camera.near = 20;
-    sun.shadow.camera.far = 700;
-    const d = 260;
+    sun.shadow.camera.far = 520;
+    const d = 140;
     sun.shadow.camera.left = -d;
     sun.shadow.camera.right = d;
     sun.shadow.camera.top = d;

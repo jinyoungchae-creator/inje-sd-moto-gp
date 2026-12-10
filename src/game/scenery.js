@@ -89,20 +89,17 @@ export function buildInjeScenery(track) {
   // 7. Red & White Tire Barrier Walls at heavy braking hairpins & outer corners
   group.add(buildTireBarriers(track));
 
-  // 8. Mountain Rock-Cut Concrete Retaining Walls on steep elevation climbs/descents
-  group.add(buildRetainingWalls(track));
-
-  // 9. Instanced Gangwon Pine Forest
+  // 8. Instanced Gangwon Pine Forest (optimized count for smooth 60 FPS)
   group.add(buildPineForest(track));
 
-  // 10. Stylized Clouds
+  // 9. Stylized Clouds
   group.add(buildClouds());
 
   return group;
 }
 
 function buildTerrain() {
-  const terrainGeo = new THREE.PlaneGeometry(3000, 3000, 92, 92);
+  const terrainGeo = new THREE.PlaneGeometry(3000, 3000, 64, 64);
   terrainGeo.rotateX(-Math.PI / 2);
   const posAttr = terrainGeo.attributes.position;
   for (let i = 0; i < posAttr.count; i++) {
@@ -191,19 +188,16 @@ function buildMainGrandstand() {
   // Lower concourse podium wall
   const baseWall = new THREE.Mesh(new THREE.BoxGeometry(18, 3.6, length), darkConcMat);
   baseWall.position.set(-9, 1.8, 0);
-  baseWall.castShadow = true;
-  baseWall.receiveShadow = true;
   g.add(baseWall);
 
   // 3-Tier stepped seating bowl (20,000-seat Inje Grandstand style)
+  const altConcreteMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.75 });
   for (let tier = 0; tier < 8; tier++) {
     const step = new THREE.Mesh(
       new THREE.BoxGeometry(2.1, 1.15 + tier * 1.15, length),
-      tier % 2 === 0 ? concreteMat : new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.75 })
+      tier % 2 === 0 ? concreteMat : altConcreteMat
     );
     step.position.set(-tier * 2.0, 3.2 + (1.15 + tier * 1.15) * 0.5, 0);
-    step.castShadow = true;
-    step.receiveShadow = true;
     g.add(step);
   }
 
@@ -238,7 +232,6 @@ function buildMainGrandstand() {
   const roof = new THREE.Mesh(new THREE.BoxGeometry(21, 0.9, length + 6), roofMat);
   roof.position.set(-8.5, 17.6, 0);
   roof.rotation.z = -0.15;
-  roof.castShadow = true;
   g.add(roof);
 
   // Roof steel arch ribs
@@ -308,8 +301,6 @@ function buildPitAndControlComplex() {
   // 3-Story Main Pit Building (1F: 24 Pit Garages, 2F: W Lounge glass, 3F: Hospitality Terrace)
   const building = new THREE.Mesh(new THREE.BoxGeometry(18, 12.2, pitLen), wallMat);
   building.position.set(22, 6.1, 0);
-  building.castShadow = true;
-  building.receiveShadow = true;
   g.add(building);
 
   // 1F Garage Shutter Bays (14 pairs)
@@ -440,14 +431,12 @@ function buildInjeHotelAndCondo() {
   // 7-Story Inje Speedium Hotel (South wing, terraced circuit-view facade)
   const hotel = new THREE.Mesh(new THREE.BoxGeometry(64, 26, 20), creamMat);
   hotel.position.set(-32, 13, 0);
-  hotel.castShadow = true;
   g.add(hotel);
 
   // 8-Story Inje Speedium Condominium (North wing, slightly taller & angled!)
   const condo = new THREE.Mesh(new THREE.BoxGeometry(62, 31, 20), creamMat);
   condo.position.set(36, 15.5, 4);
   condo.rotation.y = -0.14;
-  condo.castShadow = true;
   g.add(condo);
 
   // Connecting sky-lobby bridge between Hotel & Condo
@@ -688,39 +677,6 @@ function buildTireBarriers(track) {
   return g;
 }
 
-function buildRetainingWalls(track) {
-  const g = new THREE.Group();
-  const N = track.sampleCount;
-  const panels = [];
-
-  // Inje Speedium's signature concrete hillside retaining walls on steep uphill/downhill slopes!
-  for (let i = 0; i < N; i += 3) {
-    const s = track.samples[i];
-    if (Math.abs(s.slope) > 0.048) {
-      const side = s.curvature >= 0 ? -1 : 1;
-      const pos = s.pos.clone()
-        .addScaledVector(s.right, side * (track.halfWidth + track.runoffWidth + 2.8));
-      panels.push({ pos, tangent: s.tangent, up: s.up });
-    }
-  }
-
-  if (panels.length === 0) return g;
-  const geo = new THREE.BoxGeometry(1.6, 5.8, 7.6);
-  const mat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.92 });
-  const inst = new THREE.InstancedMesh(geo, mat, panels.length);
-  const dummy = new THREE.Object3D();
-
-  panels.forEach((p, idx) => {
-    dummy.position.copy(p.pos).addScaledVector(p.up, 2.2);
-    dummy.rotation.set(0, Math.atan2(p.tangent.x, p.tangent.z), 0);
-    dummy.updateMatrix();
-    inst.setMatrixAt(idx, dummy.matrix);
-  });
-
-  g.add(inst);
-  return g;
-}
-
 function buildPineForest(track) {
   const forest = new THREE.Group();
   const candidates = [];
@@ -732,7 +688,7 @@ function buildPineForest(track) {
     return (seed - 1) / 2147483646;
   };
 
-  for (let i = 0; i < 1150; i++) {
+  for (let i = 0; i < 520; i++) {
     const angle = rand() * Math.PI * 2;
     const radius = 65 + rand() * 980;
     const x = Math.cos(angle) * radius;
