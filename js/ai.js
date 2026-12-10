@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-export const AI_ROSTER = [
+export const AI_ROSTER_OPEN = [
   {
     name: '인제 호랑이',
     bikeType: 'superbike',
@@ -22,22 +22,12 @@ export const AI_ROSTER = [
     preferredLine: 0.15,
   },
   {
-    name: '미니 로켓',
-    bikeType: 'minigp',
-    colorId: 'sakura',
-    helmetStyle: 'cat',
-    raceNumber: 7,
-    skill: 0.92,
-    aggression: 0.65,
-    preferredLine: -0.35,
-  },
-  {
     name: '강원 치타',
     bikeType: 'naked',
     colorId: 'kawa',
     helmetStyle: 'wings',
     raceNumber: 65,
-    skill: 0.89,
+    skill: 0.91,
     aggression: 0.78,
     preferredLine: 0.3,
   },
@@ -47,11 +37,135 @@ export const AI_ROSTER = [
     colorId: 'mint',
     helmetStyle: 'visor',
     raceNumber: 12,
-    skill: 0.86,
+    skill: 0.88,
+    aggression: 0.65,
+    preferredLine: -0.1,
+  },
+  {
+    name: '기린 닌자',
+    bikeType: 'ninja400',
+    colorId: 'kawa',
+    helmetStyle: 'cat',
+    raceNumber: 40,
+    skill: 0.96,
+    aggression: 0.75,
+    preferredLine: -0.25,
+  },
+];
+
+export const AI_ROSTER_QUARTER = [
+  {
+    name: '인제 닌자400',
+    bikeType: 'ninja400',
+    colorId: 'kawa',
+    helmetStyle: 'aero',
+    raceNumber: 40,
+    skill: 0.97,
+    aggression: 0.82,
+    preferredLine: -0.2,
+  },
+  {
+    name: '설악 R3 에이스',
+    bikeType: 'r3',
+    colorId: 'yamaha',
+    helmetStyle: 'wings',
+    raceNumber: 32,
+    skill: 0.96,
+    aggression: 0.78,
+    preferredLine: 0.18,
+  },
+  {
+    name: '쿼터 호랑이',
+    bikeType: 'ninja400',
+    colorId: 'ktm',
+    helmetStyle: 'horns',
+    raceNumber: 93,
+    skill: 0.93,
+    aggression: 0.75,
+    preferredLine: -0.3,
+  },
+  {
+    name: '블루 R3 캣',
+    bikeType: 'r3',
+    colorId: 'mint',
+    helmetStyle: 'cat',
+    raceNumber: 21,
+    skill: 0.91,
+    aggression: 0.68,
+    preferredLine: 0.25,
+  },
+  {
+    name: '핑크 쿼터',
+    bikeType: 'r3',
+    colorId: 'sakura',
+    helmetStyle: 'visor',
+    raceNumber: 7,
+    skill: 0.88,
+    aggression: 0.62,
+    preferredLine: -0.1,
+  },
+];
+
+export const AI_ROSTER_MINI = [
+  {
+    name: '미니 로켓',
+    bikeType: 'minigp',
+    colorId: 'sakura',
+    helmetStyle: 'cat',
+    raceNumber: 7,
+    skill: 0.97,
+    aggression: 0.75,
+    preferredLine: -0.25,
+  },
+  {
+    name: '인제 포켓',
+    bikeType: 'minigp',
+    colorId: 'sunset',
+    helmetStyle: 'wings',
+    raceNumber: 25,
+    skill: 0.94,
+    aggression: 0.72,
+    preferredLine: 0.2,
+  },
+  {
+    name: '쿼터 루키 R3',
+    bikeType: 'r3',
+    colorId: 'yamaha',
+    helmetStyle: 'aero',
+    raceNumber: 3,
+    skill: 0.88,
+    aggression: 0.65,
+    preferredLine: -0.15,
+  },
+  {
+    name: '라임 미니',
+    bikeType: 'minigp',
+    colorId: 'kawa',
+    helmetStyle: 'horns',
+    raceNumber: 15,
+    skill: 0.91,
+    aggression: 0.7,
+    preferredLine: 0.3,
+  },
+  {
+    name: '강원 꼬마',
+    bikeType: 'minigp',
+    colorId: 'mint',
+    helmetStyle: 'visor',
+    raceNumber: 12,
+    skill: 0.87,
     aggression: 0.6,
     preferredLine: -0.1,
   },
 ];
+
+export const AI_ROSTER = AI_ROSTER_OPEN;
+
+export function getAIRosterForBike(bikeType) {
+  if (bikeType === 'ninja400' || bikeType === 'r3') return AI_ROSTER_QUARTER;
+  if (bikeType === 'minigp') return AI_ROSTER_MINI;
+  return AI_ROSTER_OPEN;
+}
 
 export class AIRiderController {
   constructor(profile, physics) {

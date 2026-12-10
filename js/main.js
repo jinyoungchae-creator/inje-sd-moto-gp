@@ -3,7 +3,7 @@ import { InjeTrack, COURSE_DEFS } from './tracks.js';
 import { buildInjeScenery } from './scenery.js';
 import { createSDBikeRig, LIVERY_COLORS, BIKE_SPECS } from './bikeModel.js';
 import { BikePhysics } from './physics.js';
-import { AI_ROSTER, AIRiderController } from './ai.js';
+import { getAIRosterForBike, AIRiderController } from './ai.js';
 import { MotoAudio } from './audio.js';
 import { GameHUD, formatTime } from './hud.js';
 
@@ -512,14 +512,15 @@ class InjeSDMotoGame {
     const sfS = this.track.startFinishS;
 
     if (this.config.mode === 'race') {
-      // Spawn 5 AI Rivals + Player (Player starts P5 on grid for thrilling slipstream overtakes!)
+      // Spawn 5 class-matched AI Rivals + Player (Player starts P5 for thrilling slipstream overtakes!)
+      const roster = getAIRosterForBike(this.config.bikeType);
       const gridConfigs = [
-        { isPlayer: false, profile: AI_ROSTER[0] },
-        { isPlayer: false, profile: AI_ROSTER[1] },
-        { isPlayer: false, profile: AI_ROSTER[2] },
-        { isPlayer: false, profile: AI_ROSTER[3] },
+        { isPlayer: false, profile: roster[0] },
+        { isPlayer: false, profile: roster[1] },
+        { isPlayer: false, profile: roster[2] },
+        { isPlayer: false, profile: roster[3] },
         { isPlayer: true },
-        { isPlayer: false, profile: AI_ROSTER[4] },
+        { isPlayer: false, profile: roster[4] },
       ];
 
       gridConfigs.forEach((slot, idx) => {

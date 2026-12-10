@@ -347,9 +347,17 @@ kbd {
 /* Right Panel: Bike & Rider Customization */
 .bike-type-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(6, 1fr);
   gap: 6px;
   margin-bottom: 10px;
+}
+
+.bike-type-btn.span-3 {
+  grid-column: span 3;
+}
+
+.bike-type-btn.span-2 {
+  grid-column: span 2;
 }
 
 .bike-type-btn {
