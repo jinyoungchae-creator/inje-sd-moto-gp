@@ -18,6 +18,7 @@ export class BikePhysics {
     // Dynamics
     this.speed = 0;       // m/s
     this.leanRad = 0;     // + leans right, - leans left
+    this.steerSmooth = 0;
     this.steerVisual = 0;
     this.wheelieRad = 0;
     this.wheelieTimer = 0;
@@ -64,6 +65,7 @@ export class BikePhysics {
     this.psi = 0;
     this.speed = 0;
     this.leanRad = 0;
+    this.steerSmooth = 0;
     this.steerVisual = 0;
     this.wheelieRad = 0;
     this.wheelieTimer = 0;
@@ -223,16 +225,21 @@ export class BikePhysics {
     }
 
     // --- 5. Lean Angle & Motorcycle Cornering Physics ---
+    // Subtle input smoothing so keyboard taps feel progressive rather than twitchy
+    const steerAlpha = 1 - Math.exp(-(Math.abs(steer) < 0.05 ? 14.0 : 10.5) * safeDt);
+    this.steerSmooth = THREE.MathUtils.lerp(this.steerSmooth, steer, steerAlpha);
+
     const maxLeanRad = THREE.MathUtils.degToRad(this.spec.maxLeanDeg);
     // Low speeds need less lean; heavy braking slightly limits max lean
     const speedLeanScale = THREE.MathUtils.clamp(this.speed / 12, 0.15, 1.0);
     const wheelieSteerScale = this.wheelieRad > 0.12 ? 0.35 : 1.0;
-    const targetLean = steer * maxLeanRad * speedLeanScale * wheelieSteerScale * (1 - brk * 0.14);
+    const targetLean = this.steerSmooth * maxLeanRad * speedLeanScale * wheelieSteerScale * (1 - brk * 0.14);
 
-    // Lean inertia (flicking left-to-right takes real physical time!)
-    const leanRate = this.spec.leanSpeed * (this.offTrack ? 0.75 : 1.0);
+    // Lean inertia (smooth progressive lean-in, slightly crisper upright return on exit)
+    const returningUpright = Math.abs(targetLean) < Math.abs(this.leanRad) && Math.sign(targetLean) === Math.sign(this.leanRad);
+    const leanRate = this.spec.leanSpeed * (this.offTrack ? 0.75 : 1.0) * (returningUpright ? 1.15 : 1.0);
     this.leanRad = THREE.MathUtils.lerp(this.leanRad, targetLean, 1 - Math.exp(-leanRate * safeDt));
-    this.steerVisual = THREE.MathUtils.lerp(this.steerVisual, -steer, safeDt * 10);
+    this.steerVisual = THREE.MathUtils.lerp(this.steerVisual, -this.steerSmooth, safeDt * 10);
     this.kneeDown = Math.abs(this.leanRad) > 0.72 && this.speed > 22 && !this.offTrack;
 
     // Yaw rate from lean angle (motorcycle camber thrust!)
