@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>인제스피디움 SD 모토 레이싱 | INJE SD MOTO GP</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- 3D Viewport -->
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Speed Lines Overlay (Slipstream / High Speed) -->
+  <div id="speed-lines" class="speed-lines"></div>
+
+  <!-- ================= MENU / GARAGE OVERLAY ================= -->
+  <div id="menu-overlay" class="overlay menu-overlay">
+    <div class="menu-header">
+      <div class="brand-badge">GANGWON · KOREA · 3.908 KM</div>
+      <h1>INJE SPEEDIUM <span class="accent">SD MOTO</span></h1>
+      <p class="subtitle">강원도 인제스피디움의 고저차와 19개 코너를 달리는 3D SD 모터사이클 레이싱</p>
+    </div>
+
+    <div class="menu-grid">
+      <!-- Left Panel: Course & Mode -->
+      <section class="glass-panel left-panel">
+        <div class="panel-section">
+          <h2>코스 선택 <span class="en-tag">CIRCUIT</span></h2>
+          <div class="course-cards" id="course-selector">
+            <button class="course-card active" data-course="full">
+              <div class="course-card-top">
+                <span class="course-name">풀코스 (Full)</span>
+                <span class="course-len">3.908 km</span>
+              </div>
+              <div class="course-meta">19코너 · 고저차 40m · 업힐 &amp; 다운힐</div>
+              <div class="course-record" id="record-full">베스트: --:--.---</div>
+            </button>
+            <button class="course-card" data-course="north">
+              <div class="course-card-top">
+                <span class="course-name">북코스 (North)</span>
+                <span class="course-len">2.577 km</span>
+              </div>
+              <div class="course-meta">12코너 · 고속 능선 &amp; 블라인드 크레스트</div>
+              <div class="course-record" id="record-north">베스트: --:--.---</div>
+            </button>
+            <button class="course-card" data-course="south">
+              <div class="course-card-top">
+                <span class="course-name">남코스 (South)</span>
+                <span class="course-len">1.375 km</span>
+              </div>
+              <div class="course-meta">8코너 · 테크니컬 헤어핀 &amp; S자 연속</div>
+              <div class="course-record" id="record-south">베스트: --:--.---</div>
+            </button>
+          </div>
+        </div>
+
+        <div class="panel-section">
+          <h2>게임 모드 <span class="en-tag">MODE</span></h2>
+          <div class="mode-toggle" id="mode-selector">
+            <button class="mode-btn active" data-mode="race">
+              <span class="mode-title">🏁 AI 라이벌 레이스</span>
+              <span class="mode-desc">AI 5명과 3랩 그리드 대결</span>
+            </button>
+            <button class="mode-btn" data-mode="timeattack">
+              <span class="mode-title">⏱️ 타임어택</span>
+              <span class="mode-desc">섹터 기록 &amp; 베스트 고스트 도전</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="panel-section controls-mini">
+          <div class="ctrl-row"><kbd>W</kbd>/<kbd>↑</kbd> 가속 <kbd>S</kbd>/<kbd>↓</kbd> 브레이크 <kbd>A</kbd><kbd>D</kbd> 코너링(린)</div>
+          <div class="ctrl-row"><kbd>Shift</kbd>/<kbd>Space</kbd> 윌리(Wheelie) <kbd>C</kbd> 카메라 <kbd>R</kbd> 코스복귀 <kbd>M</kbd> 음소거</div>
+        </div>
+      </section>
+
+      <!-- Center: Transparent space for 3D rotating SD Bike Turntable -->
+      <div class="turntable-stage">
+        <div class="turntable-hint">드래그로 SD 라이더 회전 · 실시간 프리뷰</div>
+        <button id="start-race-btn" class="start-btn">
+          <span>레이스 출발</span>
+          <small>START ENGINE</small>
+        </button>
+      </div>
+
+      <!-- Right Panel: SD Rider & Bike Garage -->
+      <section class="glass-panel right-panel">
+        <div class="panel-section">
+          <h2>바이크 클래스 <span class="en-tag">BIKE</span></h2>
+          <div class="bike-type-grid" id="bike-type-selector">
+            <button class="bike-type-btn active" data-bike="superbike">
+              <span class="bt-name">슈퍼바이크</span>
+              <span class="bt-cc">1000cc · 최고속</span>
+            </button>
+            <button class="bike-type-btn" data-bike="naked">
+              <span class="bt-name">네이키드</span>
+              <span class="bt-cc">800cc · 밸런스</span>
+            </button>
+            <button class="bike-type-btn" data-bike="minigp">
+              <span class="bt-name">미니 GP</span>
+              <span class="bt-cc">250cc · 코너링</span>
+            </button>
+          </div>
+          <div class="stat-bars">
+            <div class="stat-row">
+              <span>최고속도</span>
+              <div class="bar"><div id="stat-speed" class="bar-fill" style="width:94%"></div></div>
+            </div>
+            <div class="stat-row">
+              <span>가속력</span>
+              <div class="bar"><div id="stat-accel" class="bar-fill" style="width:88%"></div></div>
+            </div>
+            <div class="stat-row">
+              <span>코너링</span>
+              <div class="bar"><div id="stat-handling" class="bar-fill" style="width:76%"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-section">
+          <h2>팀 컬러 &amp; 슈트 <span class="en-tag">LIVERY</span></h2>
+          <div class="color-swatches" id="color-selector"></div>
+        </div>
+
+        <div class="panel-section">
+          <h2>SD 헬멧 파츠 <span class="en-tag">HELMET</span></h2>
+          <div class="helmet-grid" id="helmet-selector">
+            <button class="chip-btn active" data-helmet="aero">에어로 핀</button>
+            <button class="chip-btn" data-helmet="cat">고양이 귀</button>
+            <button class="chip-btn" data-helmet="horns">악마 뿔</button>
+            <button class="chip-btn" data-helmet="wings">날개</button>
+            <button class="chip-btn" data-helmet="visor">레트로 고글</button>
+          </div>
+        </div>
+
+        <div class="panel-section number-row">
+          <label for="rider-number">엔트리 넘버</label>
+          <div class="number-picker">
+            <button id="num-prev" class="icon-btn">◀</button>
+            <span id="rider-number-display" class="race-num-badge">46</span>
+            <button id="num-next" class="icon-btn">▶</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- ================= IN-GAME HUD ================= -->
+  <div id="hud" class="hud hidden">
+    <!-- Top Left: Position / Lap / Course -->
+    <div class="hud-top-left">
+      <div class="hud-card pos-card" id="pos-card">
+        <div class="pos-rank" id="hud-pos">1<span class="pos-suffix">ST</span></div>
+        <div class="pos-sub" id="hud-pos-total">/ 6</div>
+      </div>
+      <div class="hud-card lap-card">
+        <div class="hud-label" id="hud-course-label">INJE FULL</div>
+        <div class="lap-val" id="hud-lap">LAP 1 / 3</div>
+        <div class="elevation-tag" id="hud-elevation">고도 10m · 평지</div>
+      </div>
+    </div>
+
+    <!-- Top Center: Timers & Sector Delta -->
+    <div class="hud-top-center">
+      <div class="timer-pill">
+        <div class="timer-main" id="hud-lap-time">00:00.000</div>
+        <div class="timer-sub-row">
+          <span>BEST <strong id="hud-best-time">--:--.---</strong></span>
+          <span id="hud-delta" class="delta-badge"></span>
+        </div>
+        <div class="sectors-row" id="hud-sectors">
+          <span class="sector-chip" id="sec-1">S1 --.-</span>
+          <span class="sector-chip" id="sec-2">S2 --.-</span>
+          <span class="sector-chip" id="sec-3">S3 --.-</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Top Right: Controls & Minimap -->
+    <div class="hud-top-right">
+      <div class="hud-actions">
+        <button id="btn-camera" class="hud-mini-btn" title="카메라 전환 (C)">📷 시점</button>
+        <button id="btn-mute" class="hud-mini-btn" title="사운드 토글 (M)">🔊 소리</button>
+        <button id="btn-pause" class="hud-mini-btn" title="일시정지 (ESC)">⏸ 메뉴</button>
+      </div>
+      <div class="minimap-wrap">
+        <canvas id="minimap-canvas" width="180" height="180"></canvas>
+        <div class="minimap-label">MINIMAP</div>
+      </div>
+    </div>
+
+    <!-- Center Dynamic Event Banners -->
+    <div id="countdown-banner" class="countdown-banner hidden">
+      <div class="start-lights" id="start-lights">
+        <span class="light"></span>
+        <span class="light"></span>
+        <span class="light"></span>
+        <span class="light"></span>
+        <span class="light"></span>
+      </div>
+      <div class="countdown-text" id="countdown-text">READY</div>
+    </div>
+
+    <div id="toast-stack" class="toast-stack"></div>
+
+    <!-- Bottom Left: Status Badges (Slipstream, Wheelie, Knee Down) -->
+    <div class="hud-bottom-left">
+      <div id="badge-slipstream" class="status-pill slipstream hidden">
+        <span class="pill-title">💨 SLIPSTREAM</span>
+        <div class="pill-meter"><div id="slipstream-fill" class="pill-fill"></div></div>
+      </div>
+      <div id="badge-wheelie" class="status-pill wheelie hidden">
+        <span class="pill-title">🔥 WHEELIE</span>
+        <span id="wheelie-time" class="pill-val">0.0s</span>
+      </div>
+      <div id="badge-kneedown" class="status-pill kneedown hidden">
+        <span class="pill-title">⚡ KNEE DOWN!</span>
+      </div>
+      <div id="badge-offtrack" class="status-pill offtrack hidden">
+        <span class="pill-title">⚠️ OFF TRACK</span>
+      </div>
+    </div>
+
+    <!-- Bottom Center: Lean Angle Gauge -->
+    <div class="hud-bottom-center">
+      <div class="lean-gauge">
+        <svg viewBox="0 0 180 76" width="180" height="76">
+          <path d="M 20 64 A 70 70 0 0 1 160 64" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="8" stroke-linecap="round"/>
+          <path id="lean-arc-left" d="M 90 14 A 70 70 0 0 0 20 64" fill="none" stroke="#38bdf8" stroke-width="8" stroke-linecap="round" stroke-dasharray="110" stroke-dashoffset="110"/>
+          <path id="lean-arc-right" d="M 90 14 A 70 70 0 0 1 160 64" fill="none" stroke="#f97316" stroke-width="8" stroke-linecap="round" stroke-dasharray="110" stroke-dashoffset="110"/>
+          <line id="lean-needle" x1="90" y1="64" x2="90" y2="16" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="90" cy="64" r="5" fill="#ffffff"/>
+        </svg>
+        <div class="lean-readout" id="hud-lean">0°</div>
+      </div>
+    </div>
+
+    <!-- Bottom Right: Tachometer & Speedometer -->
+    <div class="hud-bottom-right">
+      <div class="speedo-panel">
+        <div class="rpm-bar-wrap">
+          <div class="rpm-ticks" id="rpm-ticks"></div>
+          <div class="rpm-bar"><div id="rpm-fill" class="rpm-fill"></div></div>
+        </div>
+        <div class="speedo-main">
+          <div class="gear-box">
+            <span class="gear-label">GEAR</span>
+            <span id="hud-gear" class="gear-val">1</span>
+          </div>
+          <div class="speed-box">
+            <span id="hud-speed" class="speed-val">0</span>
+            <span class="speed-unit">km/h</span>
+          </div>
+        </div>
+        <div class="pedal-bars">
+          <div class="pedal-wrap"><span class="p-lbl">THR</span><div class="p-bar"><div id="bar-thr" class="p-fill thr"></div></div></div>
+          <div class="pedal-wrap"><span class="p-lbl">BRK</span><div class="p-bar"><div id="bar-brk" class="p-fill brk"></div></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mobile / On-Screen Touch Controls (shown only on touch devices) -->
+    <div class="touch-controls" id="touch-controls">
+      <div class="touch-left">
+        <button id="t-left" class="touch-btn">◀</button>
+        <button id="t-right" class="touch-btn">▶</button>
+      </div>
+      <div class="touch-right">
+        <button id="t-wheelie" class="touch-btn small">윌리</button>
+        <button id="t-brake" class="touch-btn brake">BRK</button>
+        <button id="t-gas" class="touch-btn gas">GAS</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= PAUSE MODAL ================= -->
+  <div id="pause-overlay" class="overlay modal-overlay hidden">
+    <div class="modal-card">
+      <h2>일시정지</h2>
+      <p class="modal-sub" id="pause-course-info">인제스피디움 풀코스</p>
+      <div class="modal-actions">
+        <button id="btn-resume" class="primary-btn">계속 달리기</button>
+        <button id="btn-restart" class="secondary-btn">처음부터 다시 시작</button>
+        <button id="btn-to-garage" class="ghost-btn">개러지 / 코스 선택으로</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= FINISH / RESULTS MODAL ================= -->
+  <div id="result-overlay" class="overlay modal-overlay hidden">
+    <div class="modal-card result-card">
+      <div class="result-badge" id="result-badge">CHECKERED FLAG</div>
+      <h2 id="result-title">1위 피니시!</h2>
+      <div class="result-stats">
+        <div class="r-stat">
+          <span>총 주행시간</span>
+          <strong id="res-total-time">00:00.000</strong>
+        </div>
+        <div class="r-stat">
+          <span>베스트 랩</span>
+          <strong id="res-best-lap">00:00.000</strong>
+        </div>
+        <div class="r-stat">
+          <span>최고 속도</span>
+          <strong id="res-top-speed">0 km/h</strong>
+        </div>
+      </div>
+      <div class="standings-list" id="res-standings"></div>
+      <div class="modal-actions horizontal">
+        <button id="btn-race-again" class="primary-btn">다시 레이스</button>
+        <button id="btn-result-garage" class="secondary-btn">개러지로 돌아가기</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
